@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Timbre - IES Diego Marín Aguilera</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap');
+        
+        :root {
+            --lcd-bg: #94ad1a;
+            --lcd-text: #2b3305;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        .lcd-display {
+            background-color: var(--lcd-bg);
+            color: var(--lcd-text);
+            font-family: 'JetBrains Mono', monospace;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.1);
+            border: 10px solid #222;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+            min-height: 180px;
+        }
+
+        .code-block {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'JetBrains Mono', monospace;
+            padding: 20px;
+            border-radius: 12px;
+            overflow-x: auto;
+            border: 1px solid #333;
+            font-size: 0.82rem;
+            line-height: 1.5;
+        }
+
+        .tab-btn.active {
+            border-bottom: 4px solid #2563eb;
+            color: #2563eb;
+            background-color: rgba(37, 99, 235, 0.05);
+        }
+        
+        .comment { color: #6a9955; font-style: italic; }
+        .keyword { color: #569cd6; font-weight: bold; }
+        .variable { color: #9cdcfe; }
+        .function { color: #dcdcaa; }
+        .string { color: #ce9178; }
+        .preprocessor { color: #c586c0; }
+
+        .animate-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-bell text-blue-600 text-2xl mr-3"></i>
+                    <div>
+                        <span class="font-black text-lg block leading-none text-gray-800 uppercase">Diego Marín Aguilera</span>
+                        <span class="text-[10px] font-bold text-blue-500 tracking-widest uppercase">PROTOTIPO V7.0 PROFESIONAL</span>
+                    </div>
+                </div>
+                <div class="flex space-x-1 h-full">
+                    <button onclick="showTab('inicio')" id="btn-inicio" class="tab-btn active px-4 font-bold text-gray-600 transition">Simulador</button>
+                    <button onclick="showTab('manual')" id="btn-manual" class="tab-btn px-4 font-bold text-gray-600 transition">Mejoras Hardware</button>
+                    <button onclick="showTab('codigo')" id="btn-codigo" class="tab-btn px-4 font-bold text-gray-600 transition">Código Íntegro Comentado</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+
+        <!-- INICIO -->
+        <section id="tab-inicio" class="content-section animate-in">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-3xl shadow-lg border border-gray-100">
+                    <h2 class="text-xl font-black mb-6 flex items-center text-gray-800 uppercase italic">
+                        <i class="fa-solid fa-microchip mr-3 text-blue-500"></i> Monitor LCD 20x4
+                    </h2>
+                    <div id="lcd-container" class="lcd-display rounded-lg p-6 flex flex-col justify-between mb-6 shadow-inner transition-opacity duration-500">
+                        <div id="lcd1" class="text-xl font-bold tracking-widest">Cargando...</div>
+                        <div id="lcd2" class="text-xl font-bold"></div>
+                        <div id="lcd3" class="text-xl font-bold"></div>
+                        <div id="lcd4" class="text-xl font-bold border-t border-black/10 pt-2"></div>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl border border-amber-100 flex items-center">
+                        <i class="fa-solid fa-bolt text-amber-600 mr-3 text-xl"></i>
+                        <p class="text-amber-800 text-xs font-bold uppercase tracking-tight">
+                            Solución anti-disparo: Pin 10 configurado como LOW en la primera línea del Setup.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-br from-blue-700 to-indigo-900 text-white p-8 rounded-3xl shadow-xl relative overflow-hidden">
+                        <i class="fa-solid fa-clock absolute -right-4 -bottom-4 text-8xl opacity-10"></i>
+                        <h3 class="text-sm font-bold opacity-80 uppercase tracking-widest mb-2">Reloj del Sistema</h3>
+                        <p class="text-6xl font-black mb-4 tracking-tighter" id="prox-toque">--:--</p>
+                        <p class="text-lg font-medium bg-white/10 p-3 rounded-xl inline-block backdrop-blur-sm" id="timer-text">
+                            Esperando sincronización...
+                        </p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-lg border-l-8 border-green-500">
+                        <h3 class="font-black text-green-600 text-sm uppercase mb-2">Estado del Relé</h3>
+                        <div id="status-rele" class="flex items-center gap-3 text-gray-400 font-bold">
+                            <div class="w-4 h-4 rounded-full bg-gray-300" id="led-rele"></div>
+                            <span id="txt-rele">INACTIVO (LOW)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MANUAL -->
+        <section id="tab-manual" class="content-section hidden animate-in">
+            <div class="bg-white p-8 rounded-3xl shadow-lg border border-gray-100 max-w-4xl mx-auto text-gray-700">
+                <h2 class="text-2xl font-black mb-6 text-gray-900 uppercase italic">Mejoras de la Versión 7.0</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-5 bg-blue-50 rounded-2xl border border-blue-100">
+                        <h4 class="font-black text-blue-700 mb-2 uppercase text-xs tracking-widest">Protección de Arranque</h4>
+                        <p class="text-sm leading-relaxed">El uso del <strong>Pin 10</strong> en lugar del 13 evita que el timbre suene al encender o resetear el Arduino, ya que el Pin 13 parpadea por el cargador de arranque (bootloader).</p>
+                    </div>
+                    <div class="p-5 bg-green-50 rounded-2xl border border-green-100">
+                        <h4 class="font-black text-green-700 mb-2 uppercase text-xs tracking-widest">Horario de Verano</h4>
+                        <p class="text-sm leading-relaxed">Función inteligente que detecta el último domingo de Marzo y Octubre para sumar +1 hora automáticamente sin tocar el reloj físico.</p>
+                    </div>
+                    <div class="p-5 bg-purple-50 rounded-2xl border border-purple-100">
+                        <h4 class="font-black text-purple-700 mb-2 uppercase text-xs tracking-widest">Optimización de Pantalla</h4>
+                        <p class="text-sm leading-relaxed">Se utiliza <code>snprintf</code> para formatear el texto. Esto asegura que los números tengan siempre dos cifras (08:05) y evita "restos" de texto antiguo en el LCD.</p>
+                    </div>
+                    <div class="p-5 bg-amber-50 rounded-2xl border border-amber-100">
+                        <h4 class="font-black text-amber-700 mb-2 uppercase text-xs tracking-widest">Splash Screen</h4>
+                        <p class="text-sm leading-relaxed">Pantalla de presentación inicial de 6 segundos que identifica al autor y al centro educativo antes de mostrar la hora.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CÓDIGO -->
+        <section id="tab-codigo" class="content-section hidden animate-in">
+            <div class="bg-white p-6 rounded-3xl shadow-lg border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-black text-gray-800 uppercase italic">Código Fuente Final (.ino)</h2>
+                    <span class="bg-gray-800 text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">IDE ARDUINO READY</span>
+                </div>
+                
+                <div class="code-block">
+<pre>
+<span class="comment">/* =============================================================================
+ * SISTEMA DE CONTROL DE TIMBRE - IES DIEGO MARÍN AGUILERA
+ * Versión: 7.0 (SOLUCIÓN ANTI-DISPARO EN ARRANQUE)
+ * Autor: Gregorio Gómez Pérez | Año: 2026
+ * -----------------------------------------------------------------------------
+ * NOTA: Este código está optimizado para evitar ruidos eléctricos y gestionar
+ * el horario de verano/invierno de forma automática.
+ * ============================================================================= */</span>
+
+<span class="preprocessor">#include</span> <span class="string">&lt;Wire.h&gt;</span>                   <span class="comment">// Comunicación I2C</span>
+<span class="preprocessor">#include</span> <span class="string">&lt;RTClib.h&gt;</span>                 <span class="comment">// Gestión del Reloj DS3231</span>
+<span class="preprocessor">#include</span> <span class="string">&lt;LiquidCrystal_I2C.h&gt;</span>       <span class="comment">// Gestión de Pantalla LCD</span>
+
+<span class="comment">// --- DEFINICIONES DE HARDWARE ---</span>
+<span class="preprocessor">#define</span> PIN_RELE      10            <span class="comment">// Pin 10 evita el parpadeo del Pin 13 al arrancar</span>
+<span class="preprocessor">#define</span> RELE_ACTIVO    HIGH         <span class="comment">// El relé se activa con señal alta</span>
+<span class="preprocessor">#define</span> RELE_INACTIVO  LOW          <span class="comment">// Estado de reposo</span>
+<span class="preprocessor">#define</span> DURACION_TOQUE 4000UL       <span class="comment">// 4 segundos (Unsigned Long para tiempo)</span>
+
+<span class="comment">// --- OBJETOS ---</span>
+LiquidCrystal_I2C <span class="variable">lcd</span>(0x27, 20, 4);  <span class="comment">// LCD de 20 columnas y 4 filas</span>
+RTC_DS3231 <span class="variable">rtc</span>;                      <span class="comment">// Módulo RTC</span>
+
+<span class="comment">// --- ESTRUCTURAS Y VARIABLES GLOBALES ---</span>
+<span class="keyword">struct</span> Toque { uint8_t h, m; };     <span class="comment">// Estructura compacta para ahorrar memoria</span>
+<span class="keyword">const char</span>* DOW_STR[7] = {<span class="string">"Dom"</span>,<span class="string">"Lun"</span>,<span class="string">"Mar"</span>,<span class="string">"Mie"</span>,<span class="string">"Jue"</span>,<span class="string">"Vie"</span>,<span class="string">"Sab"</span>};
+
+<span class="comment">// LISTADO COMPLETO DE LOS 30 TOQUES DEL INSTITUTO</span>
+<span class="keyword">const</span> Toque tq[] = {
+    {8,25}, {8,30}, {9,20}, {9,25}, {10,15}, {10,20}, {11,10}, {11,35}, {11,40}, {12,30},
+    {12,35}, {13,25}, {13,30}, {14,20}, {14,25}, {15,15}, {15,55}, {16,0}, {16,50}, {16,55},
+    {17,45}, {17,50}, {18,40}, {18,55}, {19,0}, {19,50}, {19,55}, {20,45}, {20,50}, {21,40}
+};
+
+<span class="keyword">unsigned long</span> finTimbre = 0;        <span class="comment">// Almacena cuándo debe apagarse el timbre</span>
+<span class="keyword">bool</span> timbreActivo = <span class="keyword">false</span>;          <span class="comment">// Estado lógico del timbre</span>
+<span class="keyword">bool</span> mostrarSplash = <span class="keyword">true</span>;          <span class="comment">// Control de pantalla de bienvenida</span>
+<span class="keyword">unsigned long</span> splashTime = 0;       <span class="comment">// Cronómetro para el Splash</span>
+
+<span class="comment">// FUNCIÓN: Cálculo automático de Horario de Verano (España/UE)</span>
+<span class="keyword">bool</span> <span class="function">esHorarioVerano</span>(DateTime t) {
+    <span class="keyword">if</span> (t.month() < 3 || t.month() > 10) <span class="keyword">return false</span>;
+    <span class="keyword">if</span> (t.month() > 3 && t.month() < 10) <span class="keyword">return true</span>;
+    <span class="keyword">int</span> ultimoDomingo = t.day() - t.dayOfTheWeek();
+    <span class="keyword">if</span> (t.month() == 3) <span class="keyword">return</span> ultimoDomingo >= 25;
+    <span class="keyword">if</span> (t.month() == 10) <span class="keyword">return</span> ultimoDomingo < 25;
+    <span class="keyword">return false</span>;
+}
+
+<span class="keyword">void</span> <span class="function">setup</span>() {
+    <span class="comment">// 1. PRIORIDAD MÁXIMA: Forzar el apagado del relé al nanosegundo de arrancar</span>
+    <span class="variable">pinMode</span>(PIN_RELE, OUTPUT);
+    <span class="variable">digitalWrite</span>(PIN_RELE, RELE_INACTIVO); 
+    
+    <span class="comment">// 2. INICIALIZACIÓN DE PERIFÉRICOS</span>
+    <span class="variable">Wire</span>.<span class="function">begin</span>();
+    <span class="variable">rtc</span>.<span class="function">begin</span>();
+    <span class="variable">lcd</span>.<span class="function">init</span>();
+    <span class="variable">lcd</span>.<span class="function">backlight</span>();
+
+    <span class="comment">// 3. PANTALLA DE IDENTIFICACIÓN (Splash Screen)</span>
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,0); <span class="variable">lcd</span>.<span class="function">print</span>(<span class="string">"Diego Marin Aguilera"</span>);
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,1); <span class="variable">lcd</span>.<span class="function">print</span>(<span class="string">"Autor:Gregorio Gomez"</span>);
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,2); <span class="variable">lcd</span>.<span class="function">print</span>(<span class="string">"Perez     Ano: 2026"</span>);
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,3); <span class="variable">lcd</span>.<span class="function">print</span>(<span class="string">"      Feliz dia      "</span>);
+    
+    <span class="variable">splashTime</span> = <span class="variable">millis</span>(); <span class="comment">// Guardamos el momento de inicio</span>
+}
+
+<span class="keyword">void</span> <span class="function">loop</span>() {
+    <span class="keyword">unsigned long</span> currentMillis = <span class="variable">millis</span>();
+    
+    <span class="comment">// Lógica de la pantalla de bienvenida (6 segundos)</span>
+    <span class="keyword">if</span> (mostrarSplash) {
+        <span class="keyword">if</span> (currentMillis - splashTime > 6000) {
+            mostrarSplash = <span class="keyword">false</span>;
+            <span class="variable">lcd</span>.<span class="function">clear</span>();
+        }
+        <span class="keyword">return</span>; <span class="comment">// No hacemos nada más mientras esté el Splash</span>
+    }
+
+    <span class="comment">// Obtener hora y ajustar según horario de verano</span>
+    DateTime solar = <span class="variable">rtc</span>.<span class="function">now</span>();
+    DateTime oficial = <span class="function">esHorarioVerano</span>(solar) ? DateTime(solar.unixtime() + 3600) : solar;
+
+    <span class="comment">// Validar si es día lectivo (Lunes a Viernes y no es verano escolar)</span>
+    <span class="keyword">bool</span> esDiaLectivo = (oficial.dayOfTheWeek() >= 1 && oficial.dayOfTheWeek() <= 5) && 
+                         (oficial.month() != 7 && oficial.month() != 8);
+
+    <span class="comment">// COMPROBAR TOQUES</span>
+    <span class="keyword">if</span> (esDiaLectivo) {
+        <span class="keyword">for</span> (<span class="keyword">int</span> i = 0; i < 30; i++) {
+            <span class="comment">// Si coincide hora, minuto y segundo cero...</span>
+            <span class="keyword">if</span> (oficial.hour() == tq[i].h && oficial.minute() == tq[i].m && oficial.second() == 0) {
+                <span class="keyword">if</span> (!timbreActivo) {
+                    <span class="variable">digitalWrite</span>(PIN_RELE, RELE_ACTIVO); <span class="comment">// ENCENDER TIMBRE</span>
+                    timbreActivo = <span class="keyword">true</span>;
+                    <span class="variable">finTimbre</span> = currentMillis + DURACION_TOQUE;
+                }
+            }
+        }
+    }
+
+    <span class="comment">// Control de apagado automático por tiempo (sin usar delay)</span>
+    <span class="keyword">if</span> (timbreActivo && currentMillis >= finTimbre) {
+        <span class="variable">digitalWrite</span>(PIN_RELE, RELE_INACTIVO); <span class="comment">// APAGAR TIMBRE</span>
+        timbreActivo = <span class="keyword">false</span>;
+    }
+
+    <span class="comment">// Actualizar los textos del LCD</span>
+    <span class="function">actualizarPantallaDinamica</span>(oficial, esDiaLectivo);
+}
+
+<span class="keyword">void</span> <span class="function">actualizarPantallaDinamica</span>(DateTime t, <span class="keyword">bool</span> lectivo) {
+    <span class="keyword">static int</span> lastS = -1;
+    <span class="keyword">if</span> (t.second() == lastS) <span class="keyword">return</span>; <span class="comment">// Solo actualizamos una vez por segundo</span>
+    lastS = t.second();
+
+    <span class="keyword">char</span> b[21]; <span class="comment">// Buffer para formatear texto</span>
+
+    <span class="comment">// Fila 0: Fecha</span>
+    <span class="variable">snprintf</span>(b, 21, <span class="string">"%s %02d/%02d/%04d"</span>, DOW_STR[t.dayOfTheWeek()], t.day(), t.month(), t.year());
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,0); <span class="variable">lcd</span>.<span class="function">print</span>(b);
+
+    <span class="comment">// Fila 1: Hora</span>
+    <span class="variable">snprintf</span>(b, 21, <span class="string">"   HORA: %02d:%02d:%02d"</span>, t.hour(), t.minute(), t.second());
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,1); <span class="variable">lcd</span>.<span class="function">print</span>(b);
+
+    <span class="comment">// Buscar el siguiente toque para mostrar la cuenta atrás</span>
+    <span class="keyword">int</span> hP = -1, mP = -1;
+    <span class="keyword">long</span> diffSegundos = 0;
+
+    <span class="keyword">for</span>(<span class="keyword">int</span> i=0; i<30; i++) {
+        <span class="keyword">if</span> ((tq[i].h > t.hour()) || (tq[i].h == t.hour() && tq[i].m > t.minute())) {
+            hP = tq[i].h; mP = tq[i].m;
+            DateTime fToque(t.year(), t.month(), t.day(), hP, mP, 0);
+            diffSegundos = fToque.unixtime() - t.unixtime();
+            <span class="keyword">break</span>;
+        }
+    }
+
+    <span class="comment">// Fila 2: Próximo toque</span>
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,2);
+    <span class="keyword">if</span> (hP != -1 && lectivo) {
+        <span class="variable">snprintf</span>(b, 21, <span class="string">"PROX. CLASE:    %02d:%02d"</span>, hP, mP);
+        <span class="variable">lcd</span>.<span class="function">print</span>(b);
+    } <span class="keyword">else</span> {
+        <span class="variable">lcd</span>.<span class="function">print</span>(<span class="string">"PROX. CLASE:  --:--    "</span>);
+    }
+
+    <span class="comment">// Fila 3: Estado o Cuenta Atrás</span>
+    <span class="variable">lcd</span>.<span class="function">setCursor</span>(0,3);
+    <span class="keyword">if</span> (timbreActivo) {
+        <span class="variable">lcd</span>.<span class="function">print</span>(<span class="string">">> TIMBRE ACTIVO << "</span>);
+    } <span class="keyword">else if</span> (hP != -1 && lectivo) {
+        <span class="keyword">int</span> horasR = diffSegundos / 3600;
+        <span class="keyword">int</span> minsR = (diffSegundos % 3600) / 60;
+        <span class="keyword">int</span> segsR = diffSegundos % 60;
+        <span class="variable">snprintf</span>(b, 21, <span class="string">"FALTAN:   %02d:%02d:%02d"</span>, horasR, minsR, segsR);
+        <span class="variable">lcd</span>.<span class="function">print</span>(b);
+    } <span class="keyword">else</span> {
+        <span class="variable">lcd</span>.<span class="function">print</span>(<span class="string">"SISTEMA EN REPOSO   "</span>);
+    }
+}
+</pre>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const toques = [
+            {h:8, m:25}, {h:8, m:30}, {h:9, m:20}, {h:9, m:25}, {h:10, m:15}, {h:10, m:20}, {h:11, m:10}, {h:11, m:35}, {h:11, m:40}, {h:12, m:30},
+            {h:12, m:35}, {h:13, m:25}, {h:13, m:30}, {h:14, m:20}, {h:14, m:25}, {h:15, m:15}, {h:15, m:55}, {h:16, m:0}, {h:16, m:50}, {h:16, m:55},
+            {h:17, m:45}, {h:17, m:50}, {h:18, m:40}, {h:18, m:55}, {h:19, m:0}, {h:19, m:50}, {h:19, m:55}, {h:20, m:45}, {h:20, m:50}, {h:21, m:40}
+        ];
+
+        let mostrarSplash = true;
+        let startSplash = Date.now();
+
+        function showTab(tab) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.getElementById('btn-' + tab).classList.add('active');
+        }
+
+        function update() {
+            const now = new Date();
+            const days = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
+            
+            if (mostrarSplash) {
+                if (Date.now() - startSplash > 6000) {
+                    mostrarSplash = false;
+                } else {
+                    document.getElementById('lcd1').innerText = "Diego Marin Aguilera";
+                    document.getElementById('lcd2').innerText = "Autor:Gregorio Gomez";
+                    document.getElementById('lcd3').innerText = "Perez     Ano: 2026";
+                    document.getElementById('lcd4').innerText = "      Feliz dia      ";
+                    return;
+                }
+            }
+
+            // Simulación de pantalla LCD con formato snprintf
+            const d = now.getDate().toString().padStart(2,'0');
+            const mo = (now.getMonth()+1).toString().padStart(2,'0');
+            const y = now.getFullYear();
+            document.getElementById('lcd1').innerText = `${days[now.getDay()]} ${d}/${mo}/${y}`;
+            
+            const h = now.getHours().toString().padStart(2,'0');
+            const m = now.getMinutes().toString().padStart(2,'0');
+            const s = now.getSeconds().toString().padStart(2,'0');
+            document.getElementById('lcd2').innerText = `   HORA: ${h}:${m}:${s}`;
+
+            let proxH = -1, proxM = -1, diff = 0;
+            let esTimbre = false;
+
+            for(let t of toques) {
+                if (t.h === now.getHours() && t.m === now.getMinutes() && now.getSeconds() < 4) {
+                    esTimbre = true;
+                }
+                if(t.h > now.getHours() || (t.h === now.getHours() && t.m > now.getMinutes())) {
+                    proxH = t.h; proxM = t.m;
+                    const target = new Date(); target.setHours(proxH, proxM, 0);
+                    diff = Math.floor((target - now) / 1000);
+                    break;
+                }
+            }
+
+            if (esTimbre) {
+                document.getElementById('lcd4').innerText = ">> TIMBRE ACTIVO << ";
+                document.getElementById('led-rele').className = "w-4 h-4 rounded-full bg-red-500 shadow-[0_0_10px_red]";
+                document.getElementById('txt-rele').innerText = "ACTIVO (HIGH)";
+                document.getElementById('txt-rele').className = "text-red-600 font-bold";
+            } else {
+                document.getElementById('led-rele').className = "w-4 h-4 rounded-full bg-gray-300";
+                document.getElementById('txt-rele').innerText = "INACTIVO (LOW)";
+                document.getElementById('txt-rele').className = "text-gray-400 font-bold";
+                
+                if(proxH !== -1) {
+                    document.getElementById('lcd3').innerText = `PROX. CLASE:    ${proxH.toString().padStart(2,'0')}:${proxM.toString().padStart(2,'0')}`;
+                    const rh = Math.floor(diff / 3600), rm = Math.floor((diff % 3600) / 60), rs = diff % 60;
+                    document.getElementById('lcd4').innerText = `FALTAN:   ${rh.toString().padStart(2,'0')}:${rm.toString().padStart(2,'0')}:${rs.toString().padStart(2,'0')}`;
+                    document.getElementById('prox-toque').innerText = `${proxH.toString().padStart(2,'0')}:${proxM.toString().padStart(2,'0')}`;
+                    document.getElementById('timer-text').innerText = `Quedan ${rh}h ${rm}m ${rs}s`;
+                } else {
+                    document.getElementById('lcd3').innerText = "PROX. CLASE:  --:--    ";
+                    document.getElementById('lcd4').innerText = "SISTEMA EN REPOSO   ";
+                    document.getElementById('prox-toque').innerText = "--:--";
+                    document.getElementById('timer-text').innerText = "Jornada terminada";
+                }
+            }
+        }
+
+        setInterval(update, 1000);
+        update();
+    </script>
+</body>
+</html>
